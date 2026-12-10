@@ -13,8 +13,10 @@ import com.example.ternakku.modeldata.toUiStateHewan
 import com.example.ternakku.repositori.HasilApi
 import com.example.ternakku.repositori.RepositoryTernak
 import com.example.ternakku.uicontroller.route.DestinasiEdit
+import com.example.ternakku.view.DAFTAR_JENIS_HEWAN
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 class EditViewModel(
@@ -84,14 +86,8 @@ class EditViewModel(
         return polaWhitelist.matches(namaBersih) && namaBersih.any { it.isLetterOrDigit() }
     }
 
-    private fun isJenisHewanValid(jenis: String): Boolean {
-        val jenisBersih = jenis.trim()
-        val polaWhitelist = Regex("^[a-zA-Z0-9\\s\\-()]+$")
-        return polaWhitelist.matches(jenisBersih) && jenisBersih.any { it.isLetter() }
-    }
-
     private fun validasiDetail(detail: DetailHewan): String? {
-        val hargaAngka = detail.harga.trim().toIntOrNull()
+        val hargaAngka = detail.harga.trim().toLongOrNull()
         val tanggal = detail.tanggalLahir.trim()
 
         return when {
@@ -99,23 +95,30 @@ class EditViewModel(
             !isNamaHewanValid(detail.nama) ->
                 "Nama hewan hanya boleh berisi huruf, angka, spasi, dan simbol - / ( ) ."
             detail.jenis.isBlank() -> "Jenis hewan wajib diisi"
-            !isJenisHewanValid(detail.jenis) ->
-                "Jenis hewan harus mengandung huruf dan tidak boleh memakai simbol aneh"
-            hargaAngka == null || hargaAngka <= 0 -> "Harga harus berupa angka lebih dari 0"
-            tanggal.isNotEmpty() && !isFormatTanggalValid(tanggal) ->
-                "Format tanggal lahir harus YYYY-MM-DD (contoh: 2024-05-20)"
+            detail.jenis !in DAFTAR_JENIS_HEWAN ->
+                "Jenis hewan harus dipilih dari daftar yang tersedia"
+            hargaAngka == null || hargaAngka < 1L ->
+                "Harga minimal adalah Rp 1"
+            hargaAngka > 1_000_000_000L ->
+                "Harga maksimal adalah Rp 1.000.000.000 (10 digit)"
+            tanggal.isNotEmpty() && !isTanggalDalamRentangValid(tanggal) ->
+                "Tanggal lahir harus berada di antara tahun 2020 sampai 2030"
             detail.status !in listOf("tersedia", "terjual") ->
                 "Status harus tersedia atau terjual"
             else -> null
         }
     }
 
-    private fun isFormatTanggalValid(tanggal: String): Boolean {
+    private fun isTanggalDalamRentangValid(tanggal: String): Boolean {
         if (!Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(tanggal)) return false
         return try {
-            val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            formatter.isLenient = false
-            formatter.parse(tanggal) != null
+            val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                isLenient = false
+            }
+            val parsedDate = formatter.parse(tanggal) ?: return false
+            val calendar = Calendar.getInstance().apply { time = parsedDate }
+            val tahun = calendar.get(Calendar.YEAR)
+            tahun in 2020..2030
         } catch (_: Exception) {
             false
         }
