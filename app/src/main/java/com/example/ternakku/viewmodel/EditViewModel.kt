@@ -78,13 +78,29 @@ class EditViewModel(
                 detail.harga.isNotBlank()
     }
 
+    private fun isNamaHewanValid(nama: String): Boolean {
+        val namaBersih = nama.trim()
+        val polaWhitelist = Regex("^[a-zA-Z0-9\\s\\-/().]+$")
+        return polaWhitelist.matches(namaBersih) && namaBersih.any { it.isLetterOrDigit() }
+    }
+
+    private fun isJenisHewanValid(jenis: String): Boolean {
+        val jenisBersih = jenis.trim()
+        val polaWhitelist = Regex("^[a-zA-Z0-9\\s\\-()]+$")
+        return polaWhitelist.matches(jenisBersih) && jenisBersih.any { it.isLetter() }
+    }
+
     private fun validasiDetail(detail: DetailHewan): String? {
         val hargaAngka = detail.harga.trim().toIntOrNull()
         val tanggal = detail.tanggalLahir.trim()
 
         return when {
             detail.nama.isBlank() -> "Nama hewan wajib diisi"
+            !isNamaHewanValid(detail.nama) ->
+                "Nama hewan hanya boleh berisi huruf, angka, spasi, dan simbol - / ( ) ."
             detail.jenis.isBlank() -> "Jenis hewan wajib diisi"
+            !isJenisHewanValid(detail.jenis) ->
+                "Jenis hewan harus mengandung huruf dan tidak boleh memakai simbol aneh"
             hargaAngka == null || hargaAngka <= 0 -> "Harga harus berupa angka lebih dari 0"
             tanggal.isNotEmpty() && !isFormatTanggalValid(tanggal) ->
                 "Format tanggal lahir harus YYYY-MM-DD (contoh: 2024-05-20)"
